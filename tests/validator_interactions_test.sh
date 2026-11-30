@@ -47,6 +47,14 @@ extract_function() {
     sed -n "/^function $1() {$/,/^}$/p" "$MAIN"
 }
 
+# Both views use bank/balances, not a spendability query. Preserve the warning
+# at each existing display site without invoking the interactive console.
+for label in 'Total balance:' 'Operator total balance:'; do
+    grep -Fq "echo \"$label" "$MAIN" || fail "missing total balance label: $label"
+done
+[ "$(grep -Fc 'echo "Spendable balance not checked; vesting or transfer restrictions may apply."' "$MAIN")" -eq 2 ] ||
+    fail "both total balance displays must explain the spendability limitation"
+
 for fn in \
     valoper_profile_output \
     active_valset_output \
