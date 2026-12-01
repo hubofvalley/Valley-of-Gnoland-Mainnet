@@ -914,7 +914,8 @@ function show_account_dashboard() {
     echo "Network:                $GNOLAND_CHAIN_ID"
     echo "Target:                 $key_label"
     echo "Address:                $operator_addr"
-    echo "Balance:                $(format_ugnot_balance "$balance_output")"
+    echo "Total balance:          $(format_ugnot_balance "$balance_output")"
+    echo "Spendable balance not checked; vesting or transfer restrictions may apply."
     echo "Account number:         ${account_number:-unavailable}"
     echo "Sequence:               ${sequence:-unavailable}"
     echo "Minimum gas price:"
@@ -1042,7 +1043,8 @@ function register_valoper_candidate() {
     echo "Signer/address match: OK"
     echo "Candidate exists:     NO"
     echo "Register fee:         ${register_fee} ugnot"
-    echo "Operator balance:     $(format_ugnot_balance "$balance_output")"
+    echo "Operator total balance: $(format_ugnot_balance "$balance_output")"
+    echo "Spendable balance not checked; vesting or transfer restrictions may apply."
 
     echo -e "\n${YELLOW}Transaction preview:${RESET}"
     cat <<EOF
