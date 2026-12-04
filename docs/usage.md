@@ -65,6 +65,41 @@ Option `1b` compares installed source, genesis, and all three executable hashes 
 - Mainnet has no public faucet. Candidate registration still requires GovDAO admission to `r/sys/validators/v0`.
 - Snapshot application remains fail-closed without an independently verified provider.
 
+## Inspect spendable balance (mainnet v1.8.1)
+
+The Account & Balance Dashboard and registration preflight display the total
+balance, not the amount available after vesting. The official mainnet
+[v1.8.1 rolling release](https://github.com/gnolang/gno/releases/tag/v1.8.1)
+adds the read-only `bank/spendable/<address>` query. With a separately
+verified, compatible `gnokey` client, replace `<address>` with the public
+Bech32 account address:
+
+```bash
+gnokey query 'bank/spendable/<address>' -remote https://rpc.gno.land:443
+```
+
+The advanced read-only query inspector also accepts this path under
+`Query arbitrary ABCI path`. This does not install or upgrade any tools.
+
+Read the `data:` JSON in the query output together with its reported height:
+
+- `coins`: total balance across denominations;
+- `locked`: amounts locked by the vesting schedule at the queried block time;
+- `spendable`: transferable amounts with respect to vesting, clamped at zero
+  per denomination (zero entries are omitted); and
+- `block_time`: Unix seconds encoded as a JSON string.
+
+The locked schedule may exceed the current balance, so do not assume
+`coins = locked + spendable`. An empty spendable set in a successful
+response differs from an unsupported endpoint, malformed address, or RPC
+failure: an error leaves spendable balance unknown. The query does not
+guarantee transaction success, fee sufficiency, or authorization.
+
+See the [v1.8.1 bank handler](https://github.com/gnolang/gno/blob/v1.8.1/tm2/pkg/sdk/bank/handler.go)
+and its [regression tests](https://github.com/gnolang/gno/blob/v1.8.1/tm2/pkg/sdk/bank/handler_test.go).
+Older RPC nodes may not support this query; the current repository runtime
+pin is not updated by these instructions.
+
 ## Package approval status
 
 For a package submission, use the public mainnet review-stage page: <https://gpas.gno.land/>. It intentionally omits security-sensitive details.
