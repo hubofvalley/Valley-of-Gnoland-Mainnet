@@ -59,6 +59,9 @@ jobs:
       - name: Run release identity regression test
         run: bash tests/release_identity_test.sh
 
+      - name: Run offline ledger drift regression test
+        run: bash tests/ledger_drift_test.sh
+
       - name: Run snapshot fail-closed regression test
         run: bash tests/apply_snapshot_test.sh
 
