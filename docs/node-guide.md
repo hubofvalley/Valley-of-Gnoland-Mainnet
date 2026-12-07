@@ -35,6 +35,24 @@ Valley downloads the official Linux amd64 assets from the v1.7.0 GitHub release 
 
 `CHECKSUMS.txt` SHA-256: `912eb2bdc23e715ba3b581ee418f4e572c52407f391c7282bb839ec151a129b3`.
 
+## Verify release artifact provenance before execution
+
+The official versioned [Gno releases](https://github.com/gnolang/gno/releases) publish build-provenance attestations for the binaries and `CHECKSUMS.txt`. Valley's current installer verifies pinned SHA-256 digests and reported versions; those checks do not by themselves verify the signing workflow or source tag.
+
+Use an attestation-capable [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify) to inspect an already-downloaded artifact in a staging directory, before making it executable or running it (including a `version` check). For example, the upstream v1.8.1 release documents:
+
+```bash
+gh attestation verify ./gnoland_linux_amd64 --repo gnolang/gno \
+  --signer-workflow gnolang/gno/.github/workflows/release-chain-tag.yml \
+  --source-ref refs/tags/v1.8.1
+```
+
+For other artifacts (`gno_linux_amd64`, `gnokey_linux_amd64`, or `CHECKSUMS.txt`), verify each file separately with the same expected workflow and exact reviewed release tag. Use the corresponding tag and artifact names from that release's own verification instructions; never choose a tag based only on a binary's self-reported version.
+
+Keep the independent SHA-256 checks against trusted, reviewed release metadata. A missing attestation, unavailable verifier/API, or failed verification is not a verified provenance result: stop and investigate rather than treating it as success. The CLI may need GitHub API access; do not provide node or validator keys to it.
+
+This is a manual, read-only supply-chain check, not an installer feature or an upgrade authorization. The v1.8.1 example does not change Valley's existing runtime pin. Consult the [official Mainnet upgrade ledger](https://github.com/gnolang/gno/blob/chain/mainnet/misc/deployments/mainnet.gno.land/upgrades.json) and the reviewed replay/upgrade procedure separately. Provenance does not establish consensus compatibility, GNOROOT compatibility, or ledger freshness.
+
 ## Source and launch genesis
 
 The runtime source is pinned to the v1.7.0 tag commit:
