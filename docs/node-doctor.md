@@ -38,6 +38,32 @@ unrecognized settings produce WARN; this check is not a full TOML validator.
 
 Height comparison is observational; it does not invent a healthy-gap threshold or infer validator admission.
 
+## Validator signer readiness (manual review)
+
+A successful Node Doctor report is not a signer-security or signing-latency
+assessment. Check the effective signer mode against the upstream
+[TMKMS guide for the repository pin (v1.7.0)](https://github.com/gnolang/gno/blob/v1.7.0/gno.land/cmd/gnoland/TMKMS.md)
+and the [guide for mainnet v1.8.1](https://github.com/gnolang/gno/blob/v1.8.1/gno.land/cmd/gnoland/TMKMS.md).
+
+- Distinguish the local-file signer, the `remote_signer` (gnokms) path, and
+  the `tmkms_listener` path under `consensus.priv_validator`. The two remote
+  modes are mutually exclusive. Upstream classifies gnokms as alpha-tier and
+  unsuitable for material stake; a remote connection alone does not provide
+  adequate key isolation or signer-side double-sign protection.
+- On v1.8.1, the TMKMS listener's complete handshake and each complete response
+  must meet its configured `timeout_read_write` deadline (default 5s).
+  This is not a target signing latency or a guarantee of validator health.
+- For slow or missed signing, record the actual node and signer versions,
+  identify the signer mode, and compare existing signer-side timing/error
+  observations with block timing. If timing is unavailable, leave the cause
+  unverified. The upstream [gnokms performance investigation](https://github.com/gnolang/gno/pull/6587)
+  concerns the gnokey-backed gnokms implementation, not every remote signer;
+  its proposed fix is not required for this guidance.
+
+Do not run synthetic signing probes against a live validator, expose key
+material or double-sign state, change deadlines, or switch signer modes merely
+to diagnose latency. Follow the reviewed upstream deployment guidance.
+
 ## Exit codes
 
 - `0`: no FAIL results; normal WARN results are allowed.
