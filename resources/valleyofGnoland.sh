@@ -533,10 +533,15 @@ function get_local_rpc_url() {
     fi
 }
 
+# Only compare status observations from the expected mainnet.
+function filter_mainnet_rpc_status() {
+    jq -c --arg chain "$GNOLAND_CHAIN_ID_DEFAULT" 'select(type == "object" and .error == null and .result.node_info.network == $chain)' 2>/dev/null || true
+}
+
 function get_local_status_json() {
     local rpc_url
     rpc_url=$(get_local_rpc_url)
-    curl -m 5 -fsS "${rpc_url%/}/status" 2>/dev/null
+    curl -m 5 -fsS "${rpc_url%/}/status" 2>/dev/null | filter_mainnet_rpc_status
 }
 
 # jq's // fallback drops JSON false. Preserve a typed RPC boolean and
@@ -546,7 +551,7 @@ function parse_rpc_catching_up() {
 }
 
 function get_network_height() {
-    curl -m 5 -fsS "$GNOLAND_PUBLIC_REMOTE/status" 2>/dev/null | jq -r '.result.sync_info.latest_block_height // empty' 2>/dev/null
+    curl -m 5 -fsS "$GNOLAND_PUBLIC_REMOTE/status" 2>/dev/null | filter_mainnet_rpc_status | jq -r '.result.sync_info.latest_block_height // empty' 2>/dev/null
 }
 
 function get_local_net_info_json() {
@@ -680,7 +685,7 @@ function show_node_status() {
 
     node_height=$(echo "$status_json" | jq -r '.result.sync_info.latest_block_height // empty' 2>/dev/null)
     if [ -z "$node_height" ]; then
-        echo -e "${RED}Cannot reach local RPC at ${rpc_url%/}/status. Is ${GNOLAND_MAINNET_SERVICE_NAME}.service running?${RESET}"
+        echo -e "${RED}Local RPC at ${rpc_url%/}/status is unavailable, invalid, not reporting ${GNOLAND_CHAIN_ID_DEFAULT}, or missing a height.${RESET}"
     else
         catching_up=$(echo "$status_json" | parse_rpc_catching_up)
         [ -z "$catching_up" ] && catching_up="unknown"
@@ -708,7 +713,7 @@ function show_node_status() {
                 fi
             fi
         else
-            echo -e "${YELLOW}Network latest block height unavailable from $GNOLAND_PUBLIC_REMOTE${RESET}"
+            echo -e "${YELLOW}Comparison height unavailable or network unverified at $GNOLAND_PUBLIC_REMOTE (expected ${GNOLAND_CHAIN_ID_DEFAULT})${RESET}"
         fi
         [ -z "$sync_status" ] && sync_status="catching_up=${catching_up}"
         echo "Sync status: $sync_status"
@@ -1416,9 +1421,10 @@ function show_guidelines() {
 function menu() {
     clear
     echo -e "$LOGO"
-    local node_height network_height catching_up diff sync_status
-    node_height=$(get_local_status_json | jq -r '.result.sync_info.latest_block_height // empty' 2>/dev/null)
-    catching_up=$(get_local_status_json | parse_rpc_catching_up)
+    local node_height network_height catching_up diff sync_status status_json
+    status_json=$(get_local_status_json)
+    node_height=$(printf '%s\n' "$status_json" | jq -r '.result.sync_info.latest_block_height // empty' 2>/dev/null)
+    catching_up=$(printf '%s\n' "$status_json" | parse_rpc_catching_up)
     network_height=$(get_network_height)
     [ -z "$node_height" ] && node_height="N/A"
     [ -z "$network_height" ] && network_height="N/A"

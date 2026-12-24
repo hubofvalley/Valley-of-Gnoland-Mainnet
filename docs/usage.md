@@ -61,6 +61,12 @@ The main menu and option `1e` preserve the RPC `catching_up` JSON boolean:
 reports catching up. A missing, malformed, or non-boolean field is shown as
 unknown. This field alone does not prove the node is at the network head;
 use the local and comparison block heights for additional context.
+Both status readers require `result.node_info.network` to equal `gnoland-1`;
+a response from another chain or without a verified network identity is
+unavailable for height comparison, even if it reports a numeric height.
+The main menu reads height and sync state from the same local response.
+A matching chain ID is an RPC-reported identity, not cryptographic proof of
+chain state or evidence that the comparison endpoint is at the chain head.
 
 ## Safety boundaries
 
